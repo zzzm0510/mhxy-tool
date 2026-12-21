@@ -104,14 +104,19 @@ function handleAutoResult(result) {
   locate(result);
 }
 
+const captureDebugEnabled = new URLSearchParams(window.location.search).has('debug');
 const {
   status: captureStatus,
   statusText: captureStatusText,
   isActive: captureActive,
   errorMessage: captureError,
+  debugFrame: captureDebugFrame,
+  debugInfo: captureDebugInfo,
   startCapture,
   stopCapture,
-} = useAutoRecognition(handleAutoResult);
+} = useAutoRecognition(handleAutoResult, {
+  debug: captureDebugEnabled,
+});
 </script>
 
 <template>
@@ -141,6 +146,9 @@ const {
             :status-text="captureStatusText"
             :active="captureActive"
             :error-message="captureError"
+            :debug="captureDebugEnabled"
+            :debug-frame="captureDebugFrame"
+            :debug-info="captureDebugInfo"
             @start="startCapture"
             @stop="stopCapture"
           />

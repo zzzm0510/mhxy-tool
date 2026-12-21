@@ -275,6 +275,28 @@ input {
   white-space: normal;
 }
 
+.capture-debug {
+  margin-top: 7px;
+}
+
+.capture-debug img {
+  display: block;
+  width: 166px;
+  height: 72px;
+  background: #101713;
+  border: 1px solid var(--line);
+  object-fit: contain;
+}
+
+.capture-debug small {
+  display: block;
+  max-width: 240px;
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 .coordinate-field {
   position: relative;
   display: block;

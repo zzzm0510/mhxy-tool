@@ -16,10 +16,12 @@ function captureErrorMessage(error) {
   return error?.message || '窗口识别启动失败';
 }
 
-export function useAutoRecognition(onResult) {
+export function useAutoRecognition(onResult, options = {}) {
   const status = ref('idle');
   const isActive = ref(false);
   const errorMessage = ref('');
+  const debugFrame = ref('');
+  const debugInfo = ref('');
   const statusText = computed(() => ({
     idle: '未连接',
     starting: '正在加载',
@@ -82,6 +84,12 @@ export function useAutoRecognition(onResult) {
         TASK_REGION.width,
         TASK_REGION.height,
       );
+      if (options.debug) {
+        debugFrame.value = canvas.toDataURL('image/png');
+        debugInfo.value = `帧 ${video.videoWidth}×${video.videoHeight}；裁剪 `
+          + `X ${Math.round(captureRect.x)}，Y ${Math.round(captureRect.y)}，`
+          + `${Math.round(captureRect.width)}×${Math.round(captureRect.height)}`;
+      }
 
       const recognition = engine.recognize(canvas);
       if (recognition.status === 'unchanged') {
@@ -199,6 +207,8 @@ export function useAutoRecognition(onResult) {
     statusText,
     isActive,
     errorMessage,
+    debugFrame,
+    debugInfo,
     startCapture,
     stopCapture,
   };

@@ -16,6 +16,18 @@ defineProps({
     type: String,
     default: '',
   },
+  debug: {
+    type: Boolean,
+    default: false,
+  },
+  debugFrame: {
+    type: String,
+    default: '',
+  },
+  debugInfo: {
+    type: String,
+    default: '',
+  },
 });
 
 const emit = defineEmits(['start', 'stop']);
@@ -38,5 +50,9 @@ const emit = defineEmits(['start', 'stop']);
       </span>
     </div>
     <small v-if="errorMessage" class="capture-error" role="alert">{{ errorMessage }}</small>
+    <div v-if="debug && debugFrame" class="capture-debug">
+      <img :src="debugFrame" alt="实际捕获的任务识别区域">
+      <small>{{ debugInfo }}</small>
+    </div>
   </div>
 </template>

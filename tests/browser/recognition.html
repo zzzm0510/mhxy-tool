@@ -11,28 +11,36 @@
 
       const output = document.getElementById('result');
 
-      try {
+      async function loadFixture(path) {
         const image = new Image();
         await new Promise((resolve, reject) => {
           image.onload = resolve;
           image.onerror = reject;
-          image.src = '../fixtures/task-yellow-aolai.png';
+          image.src = path;
         });
-
         const canvas = document.createElement('canvas');
         canvas.width = image.naturalWidth;
         canvas.height = image.naturalHeight;
         canvas.getContext('2d').drawImage(image, 0, 0);
+        return canvas;
+      }
 
+      try {
         const engine = await getRecognitionEngine();
+        const canvas = await loadFixture('../fixtures/task-yellow-aolai.png');
         const first = engine.recognize(canvas);
         const second = engine.recognize(canvas);
+        const scaledCanvas = await loadFixture('../fixtures/task-yellow-zzg-mock.png');
+        const scaled = engine.recognize(scaledCanvas);
         const passed = first.result?.mapId === 'aolai'
           && first.result?.x === 17
           && first.result?.y === 86
-          && second.status === 'unchanged';
+          && second.status === 'unchanged'
+          && scaled.result?.mapId === 'zhuzi'
+          && scaled.result?.x === 82
+          && scaled.result?.y === 99;
 
-        output.textContent = JSON.stringify({ passed, first, second });
+        output.textContent = JSON.stringify({ passed, first, second, scaled });
         document.body.dataset.status = passed ? 'passed' : 'failed';
       } catch (error) {
         output.textContent = `failed: ${error.stack || error.message}`;

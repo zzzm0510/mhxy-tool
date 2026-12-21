@@ -21,4 +21,5 @@
 
 - 黄色样例：上述参考项目的 `readme/task.jpg`，本地转换为 `tests/fixtures/task-yellow-aolai.png`，预期结果为傲来国 `17.86`。
 - 红字反向样例：[NGA 抓鬼工具公开截图](https://s3.nga.cc/attachments/mon_202511/16/-5o656XhjSLDhKEt.png) 的任务栏裁剪，仅用于验证黄色模式不会误报。
+- 朱紫国样例：[梦幻西游沙梨工具站](https://pyrustool.chat/web/ghost/auto)说明页公开截图，裁剪为 `task-yellow-zzg.png`，并按模拟窗口尺寸生成 `task-yellow-zzg-mock.png`；预期结果为朱紫国 `82.99`。
 - 测试画面不进入正常产品界面；浏览器集成入口位于 `tests/browser/recognition.html`，不参与生产构建。

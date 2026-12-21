@@ -64,6 +64,16 @@ describe('任务文字识别', () => {
       expect(result).toMatchObject({ mapId: 'aolai', x: 17, y: 86 });
 
       sample.delete();
+      sample = toRgbaMat(cv, readPng(new URL('./fixtures/task-yellow-zzg.png', import.meta.url)));
+      expect(recognizeTaskMat(cv, sample, originals, maps).result)
+        .toMatchObject({ mapId: 'zhuzi', x: 82, y: 99 });
+
+      sample.delete();
+      sample = toRgbaMat(cv, readPng(new URL('./fixtures/task-yellow-zzg-mock.png', import.meta.url)));
+      expect(recognizeTaskMat(cv, sample, originals, maps).result)
+        .toMatchObject({ mapId: 'zhuzi', x: 82, y: 99 });
+
+      sample.delete();
       sample = toRgbaMat(cv, readPng(new URL('./fixtures/task-red-putuo.png', import.meta.url)));
       expect(recognizeTaskMat(cv, sample, originals, maps).result).toBeNull();
     } finally {

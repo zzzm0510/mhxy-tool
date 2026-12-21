@@ -1,4 +1,5 @@
 export const TEMPLATE_SCALE = 8;
+export const RECOGNITION_SCALES = Object.freeze([8, 7, 6.5, 6, 9, 8.5, 7.5, 5.5, 5]);
 export const MAP_MATCH_THRESHOLD = 0.25;
 export const SYMBOL_MATCH_THRESHOLD = 0.65;
 
@@ -174,11 +175,11 @@ export function symbolsToCoordinate(symbols) {
   return best ? { x: best.x, y: best.y } : null;
 }
 
-function readCoordinate(cv, mask, mapMatch, templates) {
-  const lineLeft = Math.max(0, Math.min(mask.cols - 1, mapMatch.x + mapMatch.width - 6 * TEMPLATE_SCALE));
-  const lineTop = Math.max(0, mapMatch.y - 3 * TEMPLATE_SCALE);
+function readCoordinate(cv, mask, mapMatch, templates, scale) {
+  const lineLeft = Math.max(0, Math.min(mask.cols - 1, mapMatch.x + mapMatch.width - 6 * scale));
+  const lineTop = Math.max(0, mapMatch.y - 3 * scale);
   const lineWidth = mask.cols - lineLeft;
-  const lineHeight = Math.min(mask.rows - lineTop, mapMatch.height + 6 * TEMPLATE_SCALE);
+  const lineHeight = Math.min(mask.rows - lineTop, mapMatch.height + 6 * scale);
   if (lineWidth < 12 || lineHeight < 5) {
     return null;
   }
@@ -215,20 +216,23 @@ function readCoordinate(cv, mask, mapMatch, templates) {
   };
 }
 
-export function recognizeMask(cv, mask, templates, maps) {
+function recognizeMaskAtScale(cv, mask, templates, maps, scale) {
   const mapTemplates = templates.filter((template) => template.kind === 'map');
   const results = [];
   const enlargedMask = new cv.Mat();
 
   try {
-    cv.resize(mask, enlargedMask, new cv.Size(), TEMPLATE_SCALE, TEMPLATE_SCALE, cv.INTER_CUBIC);
+    cv.resize(mask, enlargedMask, new cv.Size(), scale, scale, cv.INTER_CUBIC);
 
-    for (const template of mapTemplates) {
-      const mapMatch = matchBest(cv, enlargedMask, template.mat);
-      if (!mapMatch) {
-        continue;
-      }
-      const coordinate = readCoordinate(cv, enlargedMask, mapMatch, templates);
+    const mapMatches = mapTemplates.map((template) => ({
+      template,
+      match: matchBest(cv, enlargedMask, template.mat),
+    })).filter((item) => item.match)
+      .sort((first, second) => second.match.score - first.match.score)
+      .slice(0, 3);
+
+    for (const { template, match: mapMatch } of mapMatches) {
+      const coordinate = readCoordinate(cv, enlargedMask, mapMatch, templates, scale);
       const map = maps.find((item) => item.id === template.mapId);
       if (!coordinate || !map) {
         continue;
@@ -254,7 +258,23 @@ export function recognizeMask(cv, mask, templates, maps) {
   results.sort((first, second) => (
     second.score + second.symbolScore * 0.25 - first.score - first.symbolScore * 0.25
   ));
-  return results[0] || null;
+  return results[0] ? { ...results[0], scale } : null;
+}
+
+export function recognizeMask(cv, mask, templates, maps) {
+  let best = null;
+
+  for (const scale of RECOGNITION_SCALES) {
+    const result = recognizeMaskAtScale(cv, mask, templates, maps, scale);
+    if (result && (!best || result.score > best.score)) {
+      best = result;
+    }
+    if (result?.score >= 0.82) {
+      return result;
+    }
+  }
+
+  return best;
 }
 
 export function recognizeTaskMat(cv, rgba, templates, maps) {

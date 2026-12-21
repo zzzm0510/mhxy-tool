@@ -63,6 +63,8 @@
         framedContext.drawImage(fullCanvas, 0, 30);
         engine.reset();
         const framed = engine.recognize(cropCanvas(framedCanvas, calculateCaptureRect(800, 630)));
+        const capturedCanvas = await loadFixture('../fixtures/captured-task-browser.png');
+        const captured = engine.recognize(capturedCanvas);
         const passed = first.result?.mapId === 'aolai'
           && first.result?.x === 17
           && first.result?.y === 86
@@ -75,9 +77,12 @@
           && precise.result?.y === 99
           && framed.result?.mapId === 'zhuzi'
           && framed.result?.x === 82
-          && framed.result?.y === 99;
+          && framed.result?.y === 99
+          && captured.result?.mapId === 'zhuzi'
+          && captured.result?.x === 82
+          && captured.result?.y === 99;
 
-        output.textContent = JSON.stringify({ passed, first, second, scaled, precise, framed });
+        output.textContent = JSON.stringify({ passed, first, second, scaled, precise, framed, captured });
         document.body.dataset.status = passed ? 'passed' : 'failed';
       } catch (error) {
         output.textContent = `failed: ${error.stack || error.message}`;

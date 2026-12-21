@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { maps } from '../src/config/maps';
-import { calculateCaptureRect, TASK_REGION } from '../src/recognition/config';
+import { calculateCaptureRect } from '../src/recognition/config';
 import { TEMPLATE_DEFINITIONS } from '../src/recognition/templates';
 import {
   recognizeTaskMat,
@@ -101,6 +101,11 @@ describe('任务文字识别', () => {
         region?.delete();
         full.delete();
       }
+
+      sample.delete();
+      sample = toRgbaMat(cv, readPng(new URL('./fixtures/captured-task-browser.png', import.meta.url)));
+      expect(recognizeTaskMat(cv, sample, originals, maps).result)
+        .toMatchObject({ mapId: 'zhuzi', x: 82, y: 99 });
 
       sample.delete();
       sample = toRgbaMat(cv, readPng(new URL('./fixtures/task-yellow-zzg-mock.png', import.meta.url)));

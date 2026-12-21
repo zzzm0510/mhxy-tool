@@ -25,6 +25,18 @@ export function createYellowMask(cv, rgba) {
   }
 }
 
+export function createGrayscaleMask(cv, rgba) {
+  const gray = new cv.Mat();
+  const mask = new cv.Mat();
+  try {
+    cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
+    cv.threshold(gray, mask, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+    return mask;
+  } finally {
+    gray.delete();
+  }
+}
+
 export function maskSignature(mask) {
   let hash = 2166136261;
   const data = mask.data;
@@ -175,8 +187,8 @@ export function symbolsToCoordinate(symbols) {
   return best ? { x: best.x, y: best.y } : null;
 }
 
-function readCoordinate(cv, mask, mapMatch, templates, scale) {
-  const lineLeft = Math.max(0, Math.min(mask.cols - 1, mapMatch.x + mapMatch.width - 6 * scale));
+function readCoordinate(cv, mask, mapMatch, templates, scale, symbolThreshold) {
+  const lineLeft = Math.max(0, Math.min(mask.cols - 1, mapMatch.x + mapMatch.width - 16 * scale));
   const lineTop = Math.max(0, mapMatch.y - 3 * scale);
   const lineWidth = mask.cols - lineLeft;
   const lineHeight = Math.min(mask.rows - lineTop, mapMatch.height + 6 * scale);
@@ -189,7 +201,7 @@ function readCoordinate(cv, mask, mapMatch, templates, scale) {
 
   try {
     for (const template of templates.filter((item) => item.kind !== 'map')) {
-      for (const match of matchAll(cv, line, template.mat)) {
+      for (const match of matchAll(cv, line, template.mat, symbolThreshold)) {
         candidates.push({ ...match, value: template.key });
       }
     }
@@ -216,7 +228,7 @@ function readCoordinate(cv, mask, mapMatch, templates, scale) {
   };
 }
 
-function recognizeMaskAtScale(cv, mask, templates, maps, scale) {
+function recognizeMaskAtScale(cv, mask, templates, maps, scale, symbolThreshold) {
   const mapTemplates = templates.filter((template) => template.kind === 'map');
   const results = [];
   const enlargedMask = new cv.Mat();
@@ -232,7 +244,7 @@ function recognizeMaskAtScale(cv, mask, templates, maps, scale) {
       .slice(0, 3);
 
     for (const { template, match: mapMatch } of mapMatches) {
-      const coordinate = readCoordinate(cv, enlargedMask, mapMatch, templates, scale);
+      const coordinate = readCoordinate(cv, enlargedMask, mapMatch, templates, scale, symbolThreshold);
       const map = maps.find((item) => item.id === template.mapId);
       if (!coordinate || !map) {
         continue;
@@ -261,11 +273,18 @@ function recognizeMaskAtScale(cv, mask, templates, maps, scale) {
   return results[0] ? { ...results[0], scale } : null;
 }
 
-export function recognizeMask(cv, mask, templates, maps, acceptScore = 0.6) {
+export function recognizeMask(
+  cv,
+  mask,
+  templates,
+  maps,
+  acceptScore = 0.6,
+  symbolThreshold = SYMBOL_MATCH_THRESHOLD,
+) {
   let best = null;
 
   for (const scale of RECOGNITION_SCALES) {
-    const result = recognizeMaskAtScale(cv, mask, templates, maps, scale);
+    const result = recognizeMaskAtScale(cv, mask, templates, maps, scale, symbolThreshold);
     if (result && (!best || result.score > best.score)) {
       best = result;
     }
@@ -279,12 +298,24 @@ export function recognizeMask(cv, mask, templates, maps, acceptScore = 0.6) {
 
 export function recognizeTaskMat(cv, rgba, templates, maps) {
   const mask = createYellowMask(cv, rgba);
+  let grayscaleMask;
   try {
+    const yellowPixels = cv.countNonZero(mask);
+    let result = yellowPixels >= 250 ? recognizeMask(cv, mask, templates, maps) : null;
+    let signature = maskSignature(mask);
+
+    if (!result && yellowPixels >= 40) {
+      grayscaleMask = createGrayscaleMask(cv, rgba);
+      result = recognizeMask(cv, grayscaleMask, templates, maps, 0.6, 0.6);
+      signature += `:${maskSignature(grayscaleMask)}`;
+    }
+
     return {
-      result: recognizeMask(cv, mask, templates, maps),
-      signature: maskSignature(mask),
+      result,
+      signature,
     };
   } finally {
     mask.delete();
+    grayscaleMask?.delete();
   }
 }

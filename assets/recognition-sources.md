@@ -23,4 +23,5 @@
 - 红字反向样例：[NGA 抓鬼工具公开截图](https://s3.nga.cc/attachments/mon_202511/16/-5o656XhjSLDhKEt.png) 的任务栏裁剪，仅用于验证黄色模式不会误报。
 - 朱紫国样例：[梦幻西游沙梨工具站](https://pyrustool.chat/web/ghost/auto)说明页公开截图，裁剪为 `task-yellow-zzg.png`，并按模拟窗口尺寸生成 `task-yellow-zzg-mock.png`；预期结果为朱紫国 `82.99`。
 - 800×600 测试图：以[官方论坛 800×600 游戏截图](https://xyq.netease.com/thread-7623147-1-1.html)为底图，移除底部信息条；`task-yellow-zzg-clean.png` 是去除上一任务残留行的干净任务素材，将其嵌入右侧第一条任务位置后生成 `tests/fixtures/mhxy-test-800x600.png`。
+- 浏览器捕获回归图：`tests/fixtures/captured-task-browser.png` 来自用户提供的诊断页面截图，仅截取程序实际识别的 166×72 小区域，预期结果为朱紫国 `82.99`。
 - 测试画面不进入正常产品界面；浏览器集成入口位于 `tests/browser/recognition.html`，不参与生产构建。

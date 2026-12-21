@@ -4,7 +4,7 @@ import {
   CAPTURE_INTERVAL,
   TASK_REGION,
 } from '../recognition/config';
-import { createStableResultTracker } from '../recognition/stability';
+import { createStableResultTracker, recognitionKey } from '../recognition/stability';
 
 function captureErrorMessage(error) {
   if (error?.name === 'NotAllowedError') {
@@ -41,6 +41,7 @@ export function useAutoRecognition(onResult, options = {}) {
   let errorCount = 0;
   let generation = 0;
   let tracker = createStableResultTracker();
+  let submittedKey = '';
 
   function stopCapture() {
     generation += 1;
@@ -92,7 +93,7 @@ export function useAutoRecognition(onResult, options = {}) {
       }
 
       const recognition = engine.recognize(canvas);
-      if (recognition.status === 'unchanged') {
+      if (recognition.status === 'unchanged' && !recognition.result) {
         return;
       }
       errorCount = 0;
@@ -103,11 +104,13 @@ export function useAutoRecognition(onResult, options = {}) {
         return;
       }
 
-      status.value = 'watching';
       const stableResult = tracker.push(recognition.result);
       if (stableResult) {
+        submittedKey = recognitionKey(stableResult);
         onResult(stableResult);
         status.value = 'matched';
+      } else {
+        status.value = recognitionKey(recognition.result) === submittedKey ? 'matched' : 'watching';
       }
     } catch (error) {
       errorCount += 1;
@@ -187,6 +190,7 @@ export function useAutoRecognition(onResult, options = {}) {
         return;
       }
       tracker = createStableResultTracker();
+    submittedKey = '';
       status.value = 'watching';
       timer = setInterval(captureFrame, CAPTURE_INTERVAL);
       captureFrame();

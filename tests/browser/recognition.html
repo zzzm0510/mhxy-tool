@@ -9,6 +9,7 @@
     <script type="module">
       import { getRecognitionEngine } from '../../src/recognition/engine';
       import { calculateCaptureRect } from '../../src/recognition/config';
+      import { createStableResultTracker } from '../../src/recognition/stability';
 
       const output = document.getElementById('result');
 
@@ -65,10 +66,20 @@
         const framed = engine.recognize(cropCanvas(framedCanvas, calculateCaptureRect(800, 630)));
         const capturedCanvas = await loadFixture('../fixtures/captured-task-browser.png');
         const captured = engine.recognize(capturedCanvas);
+        const tracker = createStableResultTracker();
+        const firstCommit = tracker.push(first.result);
+        const unchangedCommit = tracker.push(second.result);
+        const duplicateCommit = tracker.push(second.result);
         const passed = first.result?.mapId === 'aolai'
           && first.result?.x === 17
           && first.result?.y === 86
           && second.status === 'unchanged'
+          && second.result?.mapId === 'aolai'
+          && second.result?.x === 17
+          && second.result?.y === 86
+          && firstCommit === null
+          && unchangedCommit?.mapId === 'aolai'
+          && duplicateCommit === null
           && scaled.result?.mapId === 'zhuzi'
           && scaled.result?.x === 82
           && scaled.result?.y === 99
@@ -82,7 +93,9 @@
           && captured.result?.x === 82
           && captured.result?.y === 99;
 
-        output.textContent = JSON.stringify({ passed, first, second, scaled, precise, framed, captured });
+        output.textContent = JSON.stringify({
+          passed, first, second, scaled, precise, framed, captured, unchangedCommit,
+        });
         document.body.dataset.status = passed ? 'passed' : 'failed';
       } catch (error) {
         output.textContent = `failed: ${error.stack || error.message}`;

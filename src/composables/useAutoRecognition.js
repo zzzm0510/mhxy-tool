@@ -1,9 +1,11 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import {
   CAPTURE_INTERVAL,
+  createLockedRegion,
   GAME_CLIENT_HEIGHT,
   GAME_CLIENT_WIDTH,
-  TASK_REGION,
+  RECOGNITION_LOSS_LIMIT,
+  RIGHT_SCAN_REGION,
 } from '../recognition/config';
 import { createStableResultTracker } from '../recognition/stability';
 
@@ -24,6 +26,7 @@ export function useAutoRecognition(onResult) {
   const statusText = computed(() => ({
     idle: '未连接',
     starting: '正在加载',
+    searching: '查找任务栏',
     watching: '监视中',
     waiting: '未找到任务',
     matched: '已自动定位',
@@ -39,6 +42,8 @@ export function useAutoRecognition(onResult) {
   let busy = false;
   let errorCount = 0;
   let generation = 0;
+  let lockedRegion = null;
+  let lostFrames = 0;
   let tracker = createStableResultTracker();
 
   function stopCapture() {
@@ -54,6 +59,8 @@ export function useAutoRecognition(onResult) {
     }
     engine?.reset();
     tracker.reset();
+    lockedRegion = null;
+    lostFrames = 0;
     busy = false;
     isActive.value = false;
     status.value = 'idle';
@@ -70,39 +77,63 @@ export function useAutoRecognition(onResult) {
 
     busy = true;
     try {
+      const isScanning = !lockedRegion;
+      const region = lockedRegion || RIGHT_SCAN_REGION;
       const scaleX = video.videoWidth / GAME_CLIENT_WIDTH;
       const scaleY = video.videoHeight / GAME_CLIENT_HEIGHT;
+      if (canvas.width !== region.width || canvas.height !== region.height) {
+        canvas.width = region.width;
+        canvas.height = region.height;
+      }
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.drawImage(
         video,
-        TASK_REGION.x * scaleX,
-        TASK_REGION.y * scaleY,
-        TASK_REGION.width * scaleX,
-        TASK_REGION.height * scaleY,
+        region.x * scaleX,
+        region.y * scaleY,
+        region.width * scaleX,
+        region.height * scaleY,
         0,
         0,
-        TASK_REGION.width,
-        TASK_REGION.height,
+        region.width,
+        region.height,
       );
 
-      const recognition = engine.recognize(canvas);
+      const recognition = engine.recognize(canvas, { localizeRows: isScanning });
       if (recognition.status === 'unchanged') {
         return;
       }
+      errorCount = 0;
 
       if (recognition.status !== 'matched') {
         tracker.push(null);
+        if (!lockedRegion) {
+          status.value = 'searching';
+          return;
+        }
+
+        lostFrames += 1;
         status.value = 'waiting';
+        if (lostFrames >= RECOGNITION_LOSS_LIMIT) {
+          lockedRegion = null;
+          lostFrames = 0;
+          tracker.reset();
+          engine.reset();
+          status.value = 'searching';
+        }
         return;
       }
 
+      lostFrames = 0;
       status.value = 'watching';
+      if (!lockedRegion) {
+        lockedRegion = createLockedRegion(recognition.result.bounds);
+        engine.reset();
+      }
       const stableResult = tracker.push(recognition.result);
       if (stableResult) {
         onResult(stableResult);
         status.value = 'matched';
       }
-      errorCount = 0;
     } catch (error) {
       errorCount += 1;
       if (errorCount >= 3) {
@@ -171,8 +202,8 @@ export function useAutoRecognition(onResult) {
       }
 
       canvas = document.createElement('canvas');
-      canvas.width = TASK_REGION.width;
-      canvas.height = TASK_REGION.height;
+      canvas.width = RIGHT_SCAN_REGION.width;
+      canvas.height = RIGHT_SCAN_REGION.height;
       context = canvas.getContext('2d', { willReadFrequently: true });
 
       const { getRecognitionEngine } = await import('../recognition/engine');
@@ -181,7 +212,7 @@ export function useAutoRecognition(onResult) {
         return;
       }
       tracker = createStableResultTracker();
-      status.value = 'watching';
+      status.value = 'searching';
       timer = setInterval(captureFrame, CAPTURE_INTERVAL);
       captureFrame();
     } catch (error) {

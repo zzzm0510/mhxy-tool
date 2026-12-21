@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { maps } from '../src/config/maps';
+import { createLockedRegion, RIGHT_SCAN_REGION } from '../src/recognition/config';
 import { TEMPLATE_DEFINITIONS } from '../src/recognition/templates';
 import {
   recognizeTaskMat,
@@ -67,6 +68,35 @@ describe('任务文字识别', () => {
       sample = toRgbaMat(cv, readPng(new URL('./fixtures/task-yellow-zzg.png', import.meta.url)));
       expect(recognizeTaskMat(cv, sample, originals, maps).result)
         .toMatchObject({ mapId: 'zhuzi', x: 82, y: 99 });
+
+      const full = toRgbaMat(cv, readPng(new URL('./fixtures/mhxy-test-800x600.png', import.meta.url)));
+      let region;
+      try {
+        region = full.roi(new cv.Rect(
+          RIGHT_SCAN_REGION.x,
+          RIGHT_SCAN_REGION.y,
+          RIGHT_SCAN_REGION.width,
+          RIGHT_SCAN_REGION.height,
+        ));
+        const scanResult = recognizeTaskMat(cv, region, originals, maps, { localizeRows: true }).result;
+        expect(scanResult).toMatchObject({ mapId: 'zhuzi', x: 82, y: 99 });
+        expect(scanResult.bounds).toBeTruthy();
+
+        const lockedRegion = createLockedRegion(scanResult.bounds);
+        expect(lockedRegion).toMatchObject({ x: 620, height: 72 });
+        region.delete();
+        region = full.roi(new cv.Rect(
+          lockedRegion.x,
+          lockedRegion.y,
+          lockedRegion.width,
+          lockedRegion.height,
+        ));
+        expect(recognizeTaskMat(cv, region, originals, maps).result)
+          .toMatchObject({ mapId: 'zhuzi', x: 82, y: 99 });
+      } finally {
+        region?.delete();
+        full.delete();
+      }
 
       sample.delete();
       sample = toRgbaMat(cv, readPng(new URL('./fixtures/task-yellow-zzg-mock.png', import.meta.url)));

@@ -8,6 +8,7 @@
     <output id="result">loading</output>
     <script type="module">
       import { getRecognitionEngine } from '../../src/recognition/engine';
+      import { createLockedRegion, RIGHT_SCAN_REGION } from '../../src/recognition/config';
 
       const output = document.getElementById('result');
 
@@ -25,6 +26,24 @@
         return canvas;
       }
 
+      function cropCanvas(source, region) {
+        const canvas = document.createElement('canvas');
+        canvas.width = region.width;
+        canvas.height = region.height;
+        canvas.getContext('2d').drawImage(
+          source,
+          region.x,
+          region.y,
+          region.width,
+          region.height,
+          0,
+          0,
+          region.width,
+          region.height,
+        );
+        return canvas;
+      }
+
       try {
         const engine = await getRecognitionEngine();
         const canvas = await loadFixture('../fixtures/task-yellow-aolai.png');
@@ -32,15 +51,28 @@
         const second = engine.recognize(canvas);
         const scaledCanvas = await loadFixture('../fixtures/task-yellow-zzg-mock.png');
         const scaled = engine.recognize(scaledCanvas);
+        const fullCanvas = await loadFixture('../fixtures/mhxy-test-800x600.png');
+        const rightCanvas = cropCanvas(fullCanvas, RIGHT_SCAN_REGION);
+        const scan = engine.recognize(rightCanvas, { localizeRows: true });
+        const lockedRegion = createLockedRegion(scan.result?.bounds);
+        const locked = lockedRegion
+          ? engine.recognize(cropCanvas(fullCanvas, lockedRegion))
+          : { status: 'no-region', result: null };
         const passed = first.result?.mapId === 'aolai'
           && first.result?.x === 17
           && first.result?.y === 86
           && second.status === 'unchanged'
           && scaled.result?.mapId === 'zhuzi'
           && scaled.result?.x === 82
-          && scaled.result?.y === 99;
+          && scaled.result?.y === 99
+          && scan.result?.mapId === 'zhuzi'
+          && scan.result?.x === 82
+          && scan.result?.y === 99
+          && locked.result?.mapId === 'zhuzi'
+          && locked.result?.x === 82
+          && locked.result?.y === 99;
 
-        output.textContent = JSON.stringify({ passed, first, second, scaled });
+        output.textContent = JSON.stringify({ passed, first, second, scaled, scan, lockedRegion, locked });
         document.body.dataset.status = passed ? 'passed' : 'failed';
       } catch (error) {
         output.textContent = `failed: ${error.stack || error.message}`;

@@ -1,28 +1,23 @@
 export const GAME_CLIENT_WIDTH = 800;
 export const GAME_CLIENT_HEIGHT = 600;
 export const CAPTURE_INTERVAL = 900;
-export const RECOGNITION_LOSS_LIMIT = 5;
 
-// 初次只扫描右侧区域；找到任务后缩小到地图文字所在的局部行。
-export const RIGHT_SCAN_REGION = Object.freeze({
-  x: 620,
-  y: 0,
-  width: 180,
-  height: GAME_CLIENT_HEIGHT,
+// 800×600 客户区中，右上任务追踪的第一条任务正文。
+export const TASK_REGION = Object.freeze({
+  x: 634,
+  y: 136,
+  width: 166,
+  height: 72,
 });
 
-export function createLockedRegion(bounds) {
-  if (!bounds || !Number.isFinite(bounds.y)) {
-    return null;
-  }
+export function calculateCaptureRect(frameWidth, frameHeight) {
+  const scale = frameWidth / GAME_CLIENT_WIDTH;
+  const topFrameHeight = Math.max(0, frameHeight - GAME_CLIENT_HEIGHT * scale);
 
   return {
-    x: RIGHT_SCAN_REGION.x,
-    y: Math.max(100, Math.min(
-      GAME_CLIENT_HEIGHT - 72,
-      Math.round(RIGHT_SCAN_REGION.y + bounds.y - 34),
-    )),
-    width: RIGHT_SCAN_REGION.width,
-    height: 72,
+    x: TASK_REGION.x * scale,
+    y: TASK_REGION.y * scale + topFrameHeight,
+    width: TASK_REGION.width * scale,
+    height: TASK_REGION.height * scale,
   };
 }

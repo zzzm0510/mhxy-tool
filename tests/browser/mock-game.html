@@ -14,6 +14,17 @@
         height: 600px;
         flex: none;
       }
+      .multi-tab {
+        display: flex;
+        align-items: center;
+        width: 800px;
+        padding-left: 12px;
+        color: #dce7f5;
+        background: #24344a;
+        border-bottom: 1px solid #587094;
+        font-size: 12px;
+      }
+      .multi-tab[hidden] { display: none; }
       .toolbar {
         position: fixed;
         left: 12px;
@@ -32,6 +43,7 @@
     </style>
   </head>
   <body>
+    <div id="multi-tab" class="multi-tab" hidden>多开标签 · 测试窗口</div>
     <img
       id="mock-image"
       class="mock-image"
@@ -45,10 +57,17 @@
       <span id="viewport-size"></span>
     </div>
     <script>
+      const topFrameHeight = Number(new URLSearchParams(location.search).get('tab') || 0);
+      const multiTab = document.getElementById('multi-tab');
+      if (topFrameHeight > 0) {
+        multiTab.hidden = false;
+        multiTab.style.height = `${topFrameHeight}px`;
+      }
       const viewport = document.getElementById('viewport-size');
       function updateViewport() {
-        const ready = innerWidth === 800 && innerHeight === 600;
-        viewport.textContent = `可视区域：${innerWidth}×${innerHeight}${ready ? ' ✓' : '，请调整为 800×600'}`;
+        const expectedHeight = 600 + topFrameHeight;
+        const ready = innerWidth === 800 && innerHeight === expectedHeight;
+        viewport.textContent = `可视区域：${innerWidth}×${innerHeight}${ready ? ' ✓' : `，请调整为 800×${expectedHeight}`}`;
         viewport.className = ready ? 'is-ready' : 'is-wrong';
       }
       addEventListener('resize', updateViewport);

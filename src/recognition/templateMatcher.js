@@ -25,45 +25,6 @@ export function createYellowMask(cv, rgba) {
   }
 }
 
-export function findYellowTextBands(mask) {
-  const bands = [];
-  let start = -1;
-  let lastActive = -1;
-
-  for (let y = 0; y < mask.rows; y += 1) {
-    let yellowPixels = 0;
-    for (let x = 0; x < mask.cols; x += 1) {
-      if (mask.data[y * mask.cols + x]) {
-        yellowPixels += 1;
-      }
-    }
-
-    if (yellowPixels >= 2) {
-      if (start < 0) {
-        start = y;
-      }
-      lastActive = y;
-    } else if (start >= 0 && y - lastActive > 2) {
-      bands.push({ start, end: lastActive });
-      start = -1;
-    }
-  }
-  if (start >= 0) {
-    bands.push({ start, end: lastActive });
-  }
-
-  return bands.map((band) => ({
-    x: 0,
-    y: Math.max(0, band.start - 5),
-    width: mask.cols,
-    height: Math.min(mask.rows, band.end + 6) - Math.max(0, band.start - 5),
-  })).filter((band) => band.y + band.height / 2 >= 100)
-    .sort((first, second) => (
-      Math.abs(first.y + first.height / 2 - 170)
-      - Math.abs(second.y + second.height / 2 - 170)
-    )).slice(0, 12);
-}
-
 export function maskSignature(mask) {
   let hash = 2166136261;
   const data = mask.data;
@@ -288,12 +249,6 @@ function recognizeMaskAtScale(cv, mask, templates, maps, scale) {
         y,
         score: mapMatch.score,
         symbolScore: coordinate.symbolScore,
-        bounds: {
-          x: mapMatch.x / scale,
-          y: mapMatch.y / scale,
-          width: mapMatch.width / scale,
-          height: mapMatch.height / scale,
-        },
       });
     }
   } finally {
@@ -306,7 +261,7 @@ function recognizeMaskAtScale(cv, mask, templates, maps, scale) {
   return results[0] ? { ...results[0], scale } : null;
 }
 
-export function recognizeMask(cv, mask, templates, maps, acceptScore = 0.82) {
+export function recognizeMask(cv, mask, templates, maps, acceptScore = 0.6) {
   let best = null;
 
   for (const scale of RECOGNITION_SCALES) {
@@ -322,36 +277,11 @@ export function recognizeMask(cv, mask, templates, maps, acceptScore = 0.82) {
   return best;
 }
 
-export function recognizeTaskMat(cv, rgba, templates, maps, options = {}) {
+export function recognizeTaskMat(cv, rgba, templates, maps) {
   const mask = createYellowMask(cv, rgba);
   try {
-    let result;
-    if (options.localizeRows) {
-      const bands = findYellowTextBands(mask);
-      for (const band of bands) {
-        const row = mask.roi(new cv.Rect(band.x, band.y, band.width, band.height));
-        let rowResult;
-        try {
-          rowResult = recognizeMask(cv, row, templates, maps, 0.6);
-        } finally {
-          row.delete();
-        }
-        if (rowResult) {
-          rowResult.bounds.y += band.y;
-          if (!result || rowResult.score > result.score) {
-            result = rowResult;
-          }
-          if (rowResult.score >= 0.6) {
-            break;
-          }
-        }
-      }
-    } else {
-      result = recognizeMask(cv, mask, templates, maps);
-    }
-
     return {
-      result,
+      result: recognizeMask(cv, mask, templates, maps),
       signature: maskSignature(mask),
     };
   } finally {

@@ -11,10 +11,10 @@ async function createEngine() {
   let lastSignature = '';
 
   return {
-    recognize(canvas, options = {}) {
+    recognize(canvas) {
       const rgba = cv.imread(canvas);
       try {
-      const { result, signature } = recognizeTaskMat(cv, rgba, templates, maps, options);
+      const { result, signature } = recognizeTaskMat(cv, rgba, templates, maps);
         if (signature === lastSignature) {
           return { status: 'unchanged', result: null };
         }

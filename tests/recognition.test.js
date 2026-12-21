@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { maps } from '../src/config/maps';
-import { createLockedRegion, RIGHT_SCAN_REGION } from '../src/recognition/config';
+import { calculateCaptureRect, TASK_REGION } from '../src/recognition/config';
 import { TEMPLATE_DEFINITIONS } from '../src/recognition/templates';
 import {
   recognizeTaskMat,
@@ -32,6 +32,22 @@ function toRgbaMat(cv, png) {
 }
 
 describe('任务文字识别', () => {
+  it('按捕获帧高度补偿多开顶部标签', () => {
+    expect(calculateCaptureRect(800, 600)).toEqual({
+      x: 634,
+      y: 136,
+      width: 166,
+      height: 72,
+    });
+    expect(calculateCaptureRect(800, 630)).toMatchObject({ y: 166 });
+    expect(calculateCaptureRect(1600, 1260)).toMatchObject({
+      x: 1268,
+      y: 332,
+      width: 332,
+      height: 144,
+    });
+  });
+
   it('按横向顺序和逗号拆分坐标', () => {
     const symbols = [
       { x: 30, value: '3' },
@@ -72,24 +88,12 @@ describe('任务文字识别', () => {
       const full = toRgbaMat(cv, readPng(new URL('./fixtures/mhxy-test-800x600.png', import.meta.url)));
       let region;
       try {
+        const captureRect = calculateCaptureRect(800, 600);
         region = full.roi(new cv.Rect(
-          RIGHT_SCAN_REGION.x,
-          RIGHT_SCAN_REGION.y,
-          RIGHT_SCAN_REGION.width,
-          RIGHT_SCAN_REGION.height,
-        ));
-        const scanResult = recognizeTaskMat(cv, region, originals, maps, { localizeRows: true }).result;
-        expect(scanResult).toMatchObject({ mapId: 'zhuzi', x: 82, y: 99 });
-        expect(scanResult.bounds).toBeTruthy();
-
-        const lockedRegion = createLockedRegion(scanResult.bounds);
-        expect(lockedRegion).toMatchObject({ x: 620, height: 72 });
-        region.delete();
-        region = full.roi(new cv.Rect(
-          lockedRegion.x,
-          lockedRegion.y,
-          lockedRegion.width,
-          lockedRegion.height,
+          captureRect.x,
+          captureRect.y,
+          captureRect.width,
+          captureRect.height,
         ));
         expect(recognizeTaskMat(cv, region, originals, maps).result)
           .toMatchObject({ mapId: 'zhuzi', x: 82, y: 99 });

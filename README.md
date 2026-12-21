@@ -60,6 +60,8 @@ vite.config.js              Vite 配置
 npm test
 ```
 
+无游戏环境下，可通过 `tests/browser/recognition.html` 验证识别引擎，或使用 `tests/browser/mock-game.html` 作为模拟窗口验证完整捕获流程；详细步骤见使用说明。
+
 ## 地图数据
 
 地图素材来源、图片尺寸和有效边界见 [素材来源记录](./assets/map-sources.md)。当前边界采用与底图同源工具的公开配置，尚未在游戏内逐图实测，配置中保留 `calibrated: false` 标记。

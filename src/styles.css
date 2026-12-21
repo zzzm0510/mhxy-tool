@@ -180,8 +180,99 @@ input {
   font-weight: 650;
 }
 
-.coordinate-form {
+.interaction-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   margin-top: 11px;
+}
+
+.coordinate-form {
+  margin-top: 0;
+}
+
+.capture-control {
+  flex: 0 1 220px;
+  min-width: 190px;
+}
+
+.capture-row {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.capture-button {
+  height: 40px;
+  padding: 0 12px;
+  color: #fffaf1;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.capture-button:hover {
+  background: #354239;
+}
+
+.capture-button.is-active {
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.capture-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.capture-status i {
+  width: 6px;
+  height: 6px;
+  background: #9da49c;
+  border-radius: 50%;
+}
+
+.capture-status.is-watching i,
+.capture-status.is-starting i {
+  background: var(--gold);
+}
+
+.capture-status.is-matched {
+  color: #3e6e4e;
+}
+
+.capture-status.is-matched i {
+  background: #4e8260;
+}
+
+.capture-status.is-waiting i {
+  background: #b58445;
+}
+
+.capture-status.is-error {
+  color: var(--accent-dark);
+}
+
+.capture-status.is-error i {
+  background: var(--accent);
+}
+
+.capture-error {
+  display: block;
+  margin-top: 4px;
+  color: var(--accent-dark);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: normal;
 }
 
 .coordinate-field {
@@ -439,7 +530,7 @@ input {
     padding-bottom: 4px;
   }
 
-  .coordinate-form {
+  .interaction-row {
     margin-top: 8px;
   }
 }

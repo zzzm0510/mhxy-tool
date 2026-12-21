@@ -1,9 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
+import CaptureControls from './components/CaptureControls.vue';
 import CoordinateInput from './components/CoordinateInput.vue';
 import GhostMap from './components/GhostMap.vue';
 import MapPicker from './components/MapPicker.vue';
 import { getMapById, maps } from './config/maps';
+import { useAutoRecognition } from './composables/useAutoRecognition';
 import { buildRange, parseCoordinatePair } from './utils/geometry';
 
 const selectedMapId = ref('jianye');
@@ -93,6 +95,23 @@ function handleImageError(imagePath) {
   activePoint.value = null;
   errorMessage.value = `地图底图加载失败：${imagePath}`;
 }
+
+function handleAutoResult(result) {
+  if (result.mapId !== selectedMapId.value) {
+    selectedMapId.value = result.mapId;
+    imageStatus.value = 'loading';
+  }
+  locate(result);
+}
+
+const {
+  status: captureStatus,
+  statusText: captureStatusText,
+  isActive: captureActive,
+  errorMessage: captureError,
+  startCapture,
+  stopCapture,
+} = useAutoRecognition(handleAutoResult);
 </script>
 
 <template>
@@ -116,12 +135,22 @@ function handleImageError(imagePath) {
     <main class="app-shell">
       <aside class="control-panel" aria-label="任务坐标控制区">
         <MapPicker :maps="maps" :selected-map-id="selectedMapId" @select="selectMap" />
-        <CoordinateInput
-          v-model="coordInput"
-          :input-error="inputError"
-          @change="handleCoordinateInput"
-          @submit="submitCoordinates"
-        />
+        <div class="interaction-row">
+          <CaptureControls
+            :status="captureStatus"
+            :status-text="captureStatusText"
+            :active="captureActive"
+            :error-message="captureError"
+            @start="startCapture"
+            @stop="stopCapture"
+          />
+          <CoordinateInput
+            v-model="coordInput"
+            :input-error="inputError"
+            @change="handleCoordinateInput"
+            @submit="submitCoordinates"
+          />
+        </div>
         <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
         <span class="sr-only" aria-live="polite">{{ resultAnnouncement }}</span>
       </aside>

@@ -9,6 +9,7 @@
 - 点击地图直接取点并生成范围，坐标自动回填为 `X.Y`。
 - 鼠标悬停地图时，在光标旁实时显示对应的 X/Y 坐标。
 - 固定展示 X、Y 各 ±50 的方形搜索范围，靠近地图边缘时自动裁切。
+- 支持授权选择游戏窗口，持续识别色盲模式下的黄色任务地图与坐标，连续两帧一致后自动定位。
 - 页面采用上下紧凑布局，适合较小窗口。
 
 ## 使用
@@ -33,17 +34,23 @@ npm run preview
 
 详细操作见 [使用说明](./使用说明.md)。
 
+自动识别首版要求：800×600 游戏客户区、宋体、非大字体、Windows 缩放 100%、开启色盲模式，并将钟馗抓鬼任务置于追踪栏首条。识别过程全部在本地浏览器中完成。
+
 ## 目录
 
 ```text
 index.html                  Vite 页面入口
 src/App.vue                 页面状态与交互编排
 src/components/             地图按钮、坐标输入和地图组件
+src/composables/            窗口捕获与持续识别生命周期
+src/recognition/            黄色提取、模板匹配和稳定确认
 src/config/maps.js          地图配置
 src/utils/geometry.js       坐标解析、范围计算与点击换算
 src/styles.css              页面样式
 assets/maps/                本地地图素材，构建时复制到 dist/maps
-tests/                      Vitest 测试
+assets/templates/           地图名称与数字模板
+assets/vendor/              本地 OpenCV.js 及许可证
+tests/                      Vitest 与浏览器集成测试
 vite.config.js              Vite 配置
 ```
 
@@ -56,5 +63,7 @@ npm test
 ## 地图数据
 
 地图素材来源、图片尺寸和有效边界见 [素材来源记录](./assets/map-sources.md)。当前边界采用与底图同源工具的公开配置，尚未在游戏内逐图实测，配置中保留 `calibrated: false` 标记。
+
+识别模板与 OpenCV.js 来源见 [识别资源记录](./assets/recognition-sources.md)。
 
 设计过程见 [需求文档](./小鬼地图范围工具-需求文档.md)和 [开发文档](./小鬼地图范围工具-开发文档.md)。

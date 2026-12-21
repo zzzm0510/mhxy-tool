@@ -13,7 +13,9 @@
     "vue": "^3.5.48"
   },
   "devDependencies": {
+    "@techstark/opencv-js": "^5.0.0-release.1",
     "@vitejs/plugin-vue": "^6.1.2",
+    "pngjs": "^7.0.0",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }

@@ -1,6 +1,6 @@
 # mhxy-tool
 
-《梦幻西游》电脑版钟馗捉鬼小鬼地图范围工具。纯静态 HTML，本地离线使用，无需后端或安装依赖。
+《梦幻西游》电脑版钟馗捉鬼小鬼地图范围工具。基于 Vue 3 + Vite 的纯前端项目，本地运行，无需后端。
 
 ## 功能
 
@@ -13,37 +13,44 @@
 
 ## 使用
 
-直接双击 `index.html`，使用 Chrome 或 Edge 打开。地图、Vue 和全部脚本均已保存在本地，运行时无需联网。
-
-若浏览器限制本地文件，可在项目目录运行：
+首次运行需要 Node.js。安装依赖并启动开发服务器：
 
 ```bash
-python -m http.server 4173 --bind 127.0.0.1
+npm install
+npm run dev
 ```
 
-然后访问 `http://127.0.0.1:4173/index.html`。
+然后使用 Chrome 或 Edge 访问 `http://127.0.0.1:4173/`。依赖安装后，日常运行无需联网。
+
+生产构建与本地预览：
+
+```bash
+npm run build
+npm run preview
+```
+
+`dist/` 为静态构建产物，需要通过本地 HTTP 服务访问，不再以双击 HTML 作为入口。
 
 详细操作见 [使用说明](./使用说明.md)。
 
 ## 目录
 
 ```text
-index.html       页面入口
-styles.css       页面样式
-app.js           Vue 状态与交互
-geometry.js      坐标解析、范围计算与点击换算
-maps.js          地图配置
-assets/maps/     本地地图素材
-tests/           Node.js 内置测试
-vendor/          本地 Vue 生产版及许可证
+index.html                  Vite 页面入口
+src/App.vue                 页面状态与交互编排
+src/components/             地图按钮、坐标输入和地图组件
+src/config/maps.js          地图配置
+src/utils/geometry.js       坐标解析、范围计算与点击换算
+src/styles.css              页面样式
+assets/maps/                本地地图素材，构建时复制到 dist/maps
+tests/                      Vitest 测试
+vite.config.js              Vite 配置
 ```
 
 ## 验证
 
-安装 Node.js 后可运行：
-
 ```bash
-node --test tests/geometry.test.js tests/maps.test.js
+npm test
 ```
 
 ## 地图数据
